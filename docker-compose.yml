@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: padosgrid
+      POSTGRES_USER: padosgrid
+      POSTGRES_PASSWORD: padosgrid_dev_only
+    ports:
+      - "5432:5432"
+    volumes:
+      - padosgrid_pgdata:/var/lib/postgresql/data
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U padosgrid -d padosgrid"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build: ./apps/api
+    environment:
+      DATABASE_URL: postgresql+psycopg://padosgrid:padosgrid_dev_only@db:5432/padosgrid
+      CORS_ORIGINS: http://localhost:3000
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  padosgrid_pgdata:
